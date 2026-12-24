@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Tap Counter</title>
+
+  <!-- White-label iOS Web App tags -->
+  <link rel="apple-touch-icon" href="icon.png" />
+  <meta name="apple-mobile-web-app-title" content="Tap Counter" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#4F46E5" />
+
+  <!-- Android / Chrome Web App manifest -->
+  <link rel="manifest" href="manifest.json" />
+
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #4f46e5;
+      --accent-hover: #6366f1;
+      --danger: #ef4444;
+    }
+
+    body.light {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    .app {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 24px);
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    header h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+
+    .icon-btn {
+      background: var(--card);
+      color: var(--text);
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 36px;
+    }
+
+    .count-display {
+      font-size: clamp(4.5rem, 22vw, 7.5rem);
+      font-weight: 800;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      transition: transform 0.08s ease;
+    }
+
+    .count-display.bump {
+      transform: scale(1.08);
+    }
+
+    .tap-btn {
+      position: relative;
+      overflow: hidden;
+      width: 190px;
+      height: 190px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(145deg, #6366f1, #4f46e5);
+      color: #ffffff;
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 18px 40px rgba(79, 70, 229, 0.45);
+      transition: transform 0.08s ease;
+    }
+
+    .tap-btn:active {
+      transform: scale(0.95);
+    }
+
+    .ripple {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.35);
+      transform: scale(0);
+      animation: ripple-anim 0.5s linear;
+      pointer-events: none;
+    }
+
+    @keyframes ripple-anim {
+      to {
+        transform: scale(4);
+        opacity: 0;
+      }
+    }
+
+    footer {
+      display: flex;
+      justify-content: center;
+    }
+
+    .reset-btn {
+      background: var(--card);
+      color: var(--danger);
+      border: none;
+      border-radius: 14px;
+      padding: 14px 28px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      max-width: 240px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Tap Counter</h1>
+      <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">Light</button>
+    </header>
+
+    <main>
+      <div class="count-display" id="countDisplay">0</div>
+      <button class="tap-btn" id="tapBtn">TAP</button>
+    </main>
+
+    <footer>
+      <button class="reset-btn" id="resetBtn">Reset</button>
+    </footer>
+  </div>
+
+  <script>
+    const countDisplay = document.getElementById("countDisplay");
+    const tapBtn = document.getElementById("tapBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const themeBtn = document.getElementById("themeBtn");
+
+    let count = parseInt(localStorage.getItem("tapCount") || "0", 10);
+    let isLight = localStorage.getItem("tapTheme") === "light";
+
+    function render() {
+      countDisplay.textContent = count;
+      document.body.classList.toggle("light", isLight);
+      themeBtn.textContent = isLight ? "Dark" : "Light";
+    }
+
+    tapBtn.addEventListener("click", (e) => {
+      count++;
+      localStorage.setItem("tapCount", count);
+      countDisplay.textContent = count;
+
+      countDisplay.classList.remove("bump");
+      void countDisplay.offsetWidth;
+      countDisplay.classList.add("bump");
+      setTimeout(() => countDisplay.classList.remove("bump"), 90);
+
+      const circle = document.createElement("span");
+      const diameter = Math.max(tapBtn.clientWidth, tapBtn.clientHeight);
+      const radius = diameter / 2;
+      const rect = tapBtn.getBoundingClientRect();
+      circle.style.width = circle.style.height = `${diameter}px`;
+      circle.style.left = `${e.clientX - rect.left - radius}px`;
+      circle.style.top = `${e.clientY - rect.top - radius}px`;
+      circle.classList.add("ripple");
+      tapBtn.appendChild(circle);
+      setTimeout(() => circle.remove(), 500);
+    });
+
+    resetBtn.addEventListener("click", () => {
+      count = 0;
+      localStorage.setItem("tapCount", count);
+      countDisplay.textContent = count;
+    });
+
+    themeBtn.addEventListener("click", () => {
+      isLight = !isLight;
+      localStorage.setItem("tapTheme", isLight ? "light" : "dark");
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
